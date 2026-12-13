@@ -42,8 +42,22 @@ const about = p => [p.s!=null&&p.s!==8&&SECTORS[p.s][0],p.k?LOOKING[p.k]:null].f
 let toastTimer; function toast(m){ const t=$("toast"); (sheet.open?sheet:document.body).append(t); t.textContent=m; t.className="on"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",3600); }
 function save(name,type,text){ const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),9000); }
 
-const VERSION = "2.1";
-const credit = () => el("p",{class:"credit"},"Made by ",el("a",{href:"https://www.linkedin.com/in/said-azaizah/",target:"_blank",rel:"noopener noreferrer"},"Said Azaizah"),", StartMIT 2027 TA. ",el("button",{type:"button",class:"link",onclick:aboutPage},"About and privacy"));
+const VERSION = "2.2";
+const LINKS = [["Orbit, the Trust Center's founder platform","https://orbit.mit.edu"],["StartMIT Explore schedule on Orbit","https://orbit.mit.edu/programs/startmit27explore"],["Martin Trust Center for MIT Entrepreneurship","https://entrepreneurship.mit.edu"]];
+const HELP_MAIL = "az_said@mit.edu";
+const ICONS = {scan:"M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16",
+  qr:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2",
+  orbit:"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0",
+  people:"M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM21 20v-1a4 4 0 0 0-3-3.9M15.5 5.1a3 3 0 0 1 0 5.8",
+  star:"M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z",
+  team:"M15 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 8v6M16 11h6",
+  help:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01",
+  out:"M7 17 17 7M9 7h8v8", mail:"M4 6h16v12H4zM4 7l8 6 8-6"};
+const ico = n => svg("svg",{class:"ico",viewBox:"0 0 24 24","aria-hidden":"true"},svg("path",{d:ICONS[n]}));
+const linkOut = ([t,h]) => el("a",{class:"lnk",href:h,target:"_blank",rel:"noopener noreferrer"},el("span",{},t),ico("out"));
+const credit = () => el("footer",{class:"foot"},el("p",{class:"foot-h"},"StartMIT 2027"),LINKS.map(linkOut),
+  el("div",{class:"foot-row"},el("button",{type:"button",class:"link",onclick:aboutPage},"About and privacy"),el("button",{type:"button",class:"link",onclick:helpPage},"Help")),
+  el("p",{class:"credit"},"Made by ",el("a",{href:"https://www.linkedin.com/in/said-azaizah/",target:"_blank",rel:"noopener noreferrer"},"Said Azaizah"),", StartMIT TA. A student-made tool for StartMIT. Not an official MIT or Martin Trust Center product."));
 const steps = () => el("ol",{class:"steps"},el("li",{},el("b",{},"Make your passport."),el("span",{}," Name, field, what you're here for.")),el("li",{},el("b",{},"Scan each other."),el("span",{}," Then write one thing you have in common.")),el("li",{},el("b",{},"Reach "+GOAL+"."),el("span",{}," The first three show a TA and win.")));
 
 /* ---------- orbit map ---------- */
@@ -59,7 +73,7 @@ function orbit(stamps,opts={}){
 }
 
 /* ---------- pages ---------- */
-function page(...kids){ app.replaceChildren(...kids.flat().filter(Boolean)); nav.hidden=!db.me; nav.querySelectorAll("button").forEach(b=>b.dataset.v===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); }
+function page(...kids){ const go=()=>app.replaceChildren(...kids.flat().filter(Boolean)); if(document.startViewTransition&&db.me&&app.childElementCount&&!matchMedia("(prefers-reduced-motion: reduce)").matches){ const t=document.startViewTransition(go); t.ready.catch(()=>{}); t.finished.catch(()=>{}); } else go(); nav.hidden=!db.me; nav.querySelectorAll("button").forEach(b=>b.dataset.v===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); }
 function render(){ if(!db.me) return welcome(); view==="people"?people():home(); }
 function welcome(){
   page(el("div",{class:"sky"},el("div",{class:"wrap hero"},el("div",{class:"top"},"StartMIT 2027 Passport"),orbit(Array.from({length:17},(_,i)=>fake(i)),{bare:true}),
@@ -89,10 +103,15 @@ function home(){
   page(el("div",{class:"sky"},el("div",{class:"wrap"},el("div",{class:"top"},el("span",{},"StartMIT 2027 Passport"),btn("My details","",settings)),
     orbit(db.stamps,{fresh}), stop?el("p",{class:"next"},"Next stop: ",el("b",{},stop[1])," in "+(stop[0]-c)+(stop[0]-c===1?" person":" people")):el("p",{class:"next"},el("b",{},"You made it to Orbit.")),
     c>=GOAL&&el("div",{class:"stack"},btn("Show a TA","go",prove),el("span")),
-    el("div",{class:"pair"},btn("Scan someone",c>=GOAL?"plain":"go",scan),btn("My code","plain",code)))),
-    el("div",{class:"ground"},el("div",{class:"wrap"},el("h2",{},c?"Latest":"Meet your first person"),
-      c?recent.map(rowOf):el("p",{class:"mute"},"Open your code, let someone scan it, then scan theirs. Find one thing you have in common."))));
+    el("div",{class:"pair"},btn([ico("scan"),"Scan someone"],c>=GOAL?"plain":"go",scan),btn([ico("qr"),"My code"],"plain",code)))),
+    el("div",{class:"ground"},el("div",{class:"wrap"},c?stats():null,el("h2",{},c?"Latest":"Meet your first person"),
+      c?recent.map(rowOf):el("p",{class:"mute"},"Open your code, let someone scan it, then scan theirs. Find one thing you have in common."),
+      c>4?btn("See everyone","text",()=>{view="people";render();scrollTo(0,0);}):null,credit())));
   fresh=null;
+}
+function stats(){
+  const s=db.stamps, tile=(i,n,t)=>el("div",{class:"tile"},el("span",{class:"tile-i"},ico(i)),el("b",{},String(n)),el("small",{},t));
+  return el("div",{class:"tiles"},tile("people",s.length,"met"),tile("star",s.filter(p=>p.star).length,"starred"),tile("team",s.filter(p=>p.k>0).length,"want a team"));
 }
 function rowOf(p){ return el("button",{type:"button",class:"row",onclick:()=>detail(p.id)},face(p),el("div",{},el("b",{},p.n),el("small",{},p.c||about(p))),p.star&&el("span",{class:"star",role:"img","aria-label":"Starred"},"★")); }
 function people(){
@@ -103,7 +122,7 @@ function people(){
   const chips=el("div",{class:"chips"},[["all","Everyone"],["star","Starred"],["team","Wants a team"],["same","My field"]].map(([v,t])=>el("button",{type:"button","aria-pressed":String(filter===v),onclick:e=>{filter=v;chips.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===e.currentTarget)));draw();}},t)));
   draw();
   page(el("div",{class:"sky"},el("div",{class:"wrap"},el("h1",{},"People you've met"))),
-    el("div",{class:"ground"},el("div",{class:"wrap"},s,chips,count,list,db.stamps.length?el("div",{class:"stack"},btn("Save as a spreadsheet","plain",csv)):null)));
+    el("div",{class:"ground"},el("div",{class:"wrap"},s,chips,count,list,db.stamps.length?el("div",{class:"stack"},btn("Save as a spreadsheet","plain",csv)):null,credit())));
 }
 
 /* ---------- sheets ---------- */
@@ -116,8 +135,10 @@ sheet.addEventListener("close",()=>{ quiet(); document.body.append($("toast")); 
 async function stayAwake(){ try{ if(navigator.wakeLock){ const run=scanRun, w=await navigator.wakeLock.request("screen"); if(run!==scanRun||!sheet.open) w.release(); else wake=w; } }catch(e){} }
 function code(){
   const q=qrcode(0,"M"); q.addData(BASE+"#s="+enc(db.me)); q.make();
-  const box=el("div",{class:"qr",role:"img","aria-label":"Your passport code"}); box.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});
-  open(db.me.n,"dark center",el("p",{},"Ask them to scan this."),box,el("div",{class:"stack"},btn("Now scan theirs","go",scan))); stayAwake();
+  const box=el("div",{class:"qr",role:"img","aria-label":"Your passport code"}); box.innerHTML=q.createSvgTag({cellSize:4,margin:12,scalable:true});
+  const m=db.me, pass=el("div",{class:"pass"},el("div",{class:"pass-top"},el("span",{},"StartMIT 2027"),el("span",{},"Passport")),
+    el("div",{class:"pass-name"},face(m),el("div",{},el("b",{},m.n),el("small",{},about(m)||"StartMIT Explore"))),box,el("p",{class:"pass-foot"},"Scan to add me to your orbit"));
+  open("My code","dark center",pass,el("div",{class:"stack"},btn([ico("scan"),"Now scan theirs"],"go",scan))); stayAwake();
 }
 function lib(src){ return new Promise((ok,no)=>{ if(window.jsQR) return ok(); const s=el("script",{src,onload:ok,onerror:no}); document.head.append(s); }); }
 async function scan(){
@@ -130,7 +151,7 @@ async function scan(){
     if(run!==scanRun||!sheet.open) return stream.getTracks().forEach(t=>t.stop());
     camera=stream; v.srcObject=stream; await v.play();
     let det=null; if("BarcodeDetector" in window){ try{ if((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det=new BarcodeDetector({formats:["qr_code"]}); }catch(e){} }
-    if(!det) await lib("jsQR.js?v=4");
+    if(!det) await lib("jsQR.js?v=5");
     const cv=el("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
     while(run===scanRun&&sheet.open){
       let text=null;
@@ -175,11 +196,24 @@ function detail(id){
     btn("Remove this stamp","text",()=>{ if(confirm("Remove "+p.n+" from your passport?")){ change(d=>d.stamps=d.stamps.filter(x=>x.id!==id)); sheet.close(); } }));
 }
 function settings(){ open("My details","",profileForm("Save",()=>{sheet.close();toast("Saved.");}),el("div",{class:"stack"},btn("Save a backup","plain",backup),btn("Restore a backup","plain",restore),el("a",{class:"btn text",href:"https://orbit.mit.edu",target:"_blank",rel:"noopener noreferrer"},"Join Orbit, the Trust Center's member site")),credit()); }
+function helpPage(){
+  const qa=(q,a)=>el("details",{class:"qa"},el("summary",{},q),el("p",{},a));
+  const body=encodeURIComponent("What happened:\n\n\nWhat I expected:\n\n\n---\nPassport "+VERSION+"\n"+navigator.userAgent);
+  open("Help","",
+    qa("The camera won't open","Allow the camera for this site in your browser settings. Or scan their code with your phone's own camera app. It opens the passport and stamps it the same way."),
+    qa("My stamps disappeared","Stamps live in the browser you made the passport in. Open the same link in that browser. If you cleared it or got a new phone, use Restore a backup in My details."),
+    qa("How do I win?","The first three people to reach "+GOAL+" show a TA. The TA asks what you have in common with three random people, so stamp only people you really met."),
+    qa("Who sees my details?","Only people who scan your code. Notes and stars stay private. Read About and privacy for the full list."),
+    el("div",{class:"stack"},el("a",{class:"btn go",href:"mailto:"+HELP_MAIL+"?subject="+encodeURIComponent("StartMIT passport problem")+"&body="+body},ico("mail"),"Report a problem"),
+      btn("About and privacy","plain",aboutPage)),
+    el("p",{class:"mute"},"In person, ask any StartMIT TA in 1-190."));
+}
 function aboutPage(){
   open("About the passport","",
     el("p",{},"A networking game for StartMIT 2027, the Martin Trust Center's IAP program. Meet people, find what you have in common, and keep a list you can use after the program ends."),
     el("h3",{},"Your data"),
     el("ul",{class:"facts"},el("li",{},"Everything is saved on this phone, in this browser. There is no account and no server."),el("li",{},"The page cannot send data anywhere. It has no tracking or analytics."),el("li",{},"Someone who scans your code sees your name, LinkedIn, field, what you're here for and what you're working on. Nothing else."),el("li",{},"Your notes and stars are only for you."),el("li",{},"Clearing your browser data erases your passport. Save a backup from My details to keep it.")),
+    el("h3",{},"Links"),LINKS.map(linkOut),
     el("h3",{},"Questions"),
     el("p",{},"Ask any StartMIT TA, or message ",el("a",{href:"https://www.linkedin.com/in/said-azaizah/",target:"_blank",rel:"noopener noreferrer"},"Said Azaizah")," on LinkedIn."),
     el("p",{class:"mute"},"Version "+VERSION));
@@ -214,6 +248,7 @@ function route(){
   if(h.startsWith("#s=")&&!p) toast("That code didn't work. Ask them to open their passport and try again.");
   if(!db.me) pending=p; render(); if(p&&db.me) meet(p);
 }
+$("help").onclick=helpPage;
 nav.onclick=e=>{ const v=e.target.dataset.v; if(v){ view=v; render(); scrollTo(0,0); } };
 addEventListener("hashchange",route);
 addEventListener("storage",e=>{ if(e.key===KEY&&!sheet.open&&db.me){ db=load(); render(); } });
