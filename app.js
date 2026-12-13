@@ -42,7 +42,9 @@ const about = p => [p.s!=null&&p.s!==8&&SECTORS[p.s][0],p.k?LOOKING[p.k]:null].f
 let toastTimer; function toast(m){ const t=$("toast"); (sheet.open?sheet:document.body).append(t); t.textContent=m; t.className="on"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",3600); }
 function save(name,type,text){ const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),9000); }
 
-const credit = () => el("p",{class:"credit"},"Made by Said Azaizah, StartMIT TA");
+const VERSION = "2.1";
+const credit = () => el("p",{class:"credit"},"Made by ",el("a",{href:"https://www.linkedin.com/in/said-azaizah/",target:"_blank",rel:"noopener noreferrer"},"Said Azaizah"),", StartMIT 2027 TA. ",el("button",{type:"button",class:"link",onclick:aboutPage},"About and privacy"));
+const steps = () => el("ol",{class:"steps"},el("li",{},el("b",{},"Make your passport."),el("span",{}," Name, field, what you're here for.")),el("li",{},el("b",{},"Scan each other."),el("span",{}," Then write one thing you have in common.")),el("li",{},el("b",{},"Reach "+GOAL+"."),el("span",{}," The first three show a TA and win.")));
 
 /* ---------- orbit map ---------- */
 function orbit(stamps,opts={}){
@@ -63,7 +65,7 @@ function welcome(){
   page(el("div",{class:"sky"},el("div",{class:"wrap hero"},el("div",{class:"top"},"StartMIT 2027 Passport"),orbit(Array.from({length:17},(_,i)=>fake(i)),{bare:true}),
     el("h1",{},pending?"You just met "+pending.n:"Who will you meet?"),
     el("p",{},pending?"Make your own passport first. Then you can stamp "+pending.n+"'s.":"Scan the people you meet and build your orbit. The first three to reach "+GOAL+" win."))),
-    el("div",{class:"ground"},el("div",{class:"wrap"},profileForm("Make my passport",()=>{ if(pending) return met(pending); render(); scrollTo(0,0); }),
+    el("div",{class:"ground"},el("div",{class:"wrap"},pending?null:steps(),profileForm("Make my passport",()=>{ if(pending) return met(pending); render(); scrollTo(0,0); }),
       el("p",{class:"mute"},"Your stamps stay on this phone, so use the same browser each time. Anyone who scans your code sees what you enter here."),
       btn("Moving from another phone? Restore a backup","text",restore),
       el("a",{class:"btn text",href:"#demo",onclick:()=>setTimeout(()=>location.reload())},"Just looking? Try the demo"),credit())));
@@ -128,7 +130,7 @@ async function scan(){
     if(run!==scanRun||!sheet.open) return stream.getTracks().forEach(t=>t.stop());
     camera=stream; v.srcObject=stream; await v.play();
     let det=null; if("BarcodeDetector" in window){ try{ if((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det=new BarcodeDetector({formats:["qr_code"]}); }catch(e){} }
-    if(!det) await lib("jsQR.js?v=3");
+    if(!det) await lib("jsQR.js?v=4");
     const cv=el("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
     while(run===scanRun&&sheet.open){
       let text=null;
@@ -173,6 +175,15 @@ function detail(id){
     btn("Remove this stamp","text",()=>{ if(confirm("Remove "+p.n+" from your passport?")){ change(d=>d.stamps=d.stamps.filter(x=>x.id!==id)); sheet.close(); } }));
 }
 function settings(){ open("My details","",profileForm("Save",()=>{sheet.close();toast("Saved.");}),el("div",{class:"stack"},btn("Save a backup","plain",backup),btn("Restore a backup","plain",restore),el("a",{class:"btn text",href:"https://orbit.mit.edu",target:"_blank",rel:"noopener noreferrer"},"Join Orbit, the Trust Center's member site")),credit()); }
+function aboutPage(){
+  open("About the passport","",
+    el("p",{},"A networking game for StartMIT 2027, the Martin Trust Center's IAP program. Meet people, find what you have in common, and keep a list you can use after the program ends."),
+    el("h3",{},"Your data"),
+    el("ul",{class:"facts"},el("li",{},"Everything is saved on this phone, in this browser. There is no account and no server."),el("li",{},"The page cannot send data anywhere. It has no tracking or analytics."),el("li",{},"Someone who scans your code sees your name, LinkedIn, field, what you're here for and what you're working on. Nothing else."),el("li",{},"Your notes and stars are only for you."),el("li",{},"Clearing your browser data erases your passport. Save a backup from My details to keep it.")),
+    el("h3",{},"Questions"),
+    el("p",{},"Ask any StartMIT TA, or message ",el("a",{href:"https://www.linkedin.com/in/said-azaizah/",target:"_blank",rel:"noopener noreferrer"},"Said Azaizah")," on LinkedIn."),
+    el("p",{class:"mute"},"Version "+VERSION));
+}
 function backup(){ save("startmit-passport-backup.json","application/json",JSON.stringify(db)); }
 function restore(){
   const f=el("input",{type:"file",accept:".json,application/json",onchange:async()=>{ try{ const b=tidy(JSON.parse(await f.files[0].text())); if(!b.me) throw 0; let added=0; change(d=>{ d.me=d.me||b.me; b.stamps.forEach(s=>{ if(s.id!==d.me.id&&!d.stamps.some(x=>x.id===s.id)){d.stamps.push(s);added++;} }); d.stamps.sort((x,y)=>x.t-y.t); }); if(sheet.open) sheet.close(); else render(); toast(added===1?"1 stamp restored.":added+" stamps restored."); }catch(e){ toast("That file isn't a passport backup."); } }}); f.click();
@@ -195,6 +206,7 @@ function sample(){ return {me:{id:"demome00",n:"Demo Student",l:"",i:"",s:0,k:1}
 function sampleNext(){ const p=fake(db.stamps.length); return {id:p.id,n:p.n,l:"",i:"Building something new",s:p.s,k:p.k}; }
 
 /* ---------- start ---------- */
+if(window.top!==window.self){ document.body.replaceChildren(el("p",{style:"color:#fff;padding:24px"},"Open the passport at az-said.github.io/startmit-passport")); throw new Error("framed"); }
 function route(){
   const h=location.hash; if(!demo&&h==="#demo") return location.reload();
   const t=token(h); if(h.startsWith("#s=")) history.replaceState(null,"",location.pathname+location.search);
