@@ -42,7 +42,7 @@ const about = p => [p.s!=null&&p.s!==8&&SECTORS[p.s][0],p.k?LOOKING[p.k]:null].f
 let toastTimer; function toast(m){ const t=$("toast"); (sheet.open?sheet:document.body).append(t); t.textContent=m; t.className="on"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.className="",3600); }
 function save(name,type,text){ const a=el("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),9000); }
 
-const VERSION = "2.2";
+const VERSION = "2.3";
 const LINKS = [["Orbit, the Trust Center's founder platform","https://orbit.mit.edu"],["StartMIT Explore schedule on Orbit","https://orbit.mit.edu/programs/startmit27explore"],["Martin Trust Center for MIT Entrepreneurship","https://entrepreneurship.mit.edu"]];
 const HELP_MAIL = "az_said@mit.edu";
 const ICONS = {scan:"M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16",
@@ -151,7 +151,7 @@ async function scan(){
     if(run!==scanRun||!sheet.open) return stream.getTracks().forEach(t=>t.stop());
     camera=stream; v.srcObject=stream; await v.play();
     let det=null; if("BarcodeDetector" in window){ try{ if((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det=new BarcodeDetector({formats:["qr_code"]}); }catch(e){} }
-    if(!det) await lib("jsQR.js?v=5");
+    if(!det) await lib("jsQR.js?v=6");
     const cv=el("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
     while(run===scanRun&&sheet.open){
       let text=null;
@@ -203,6 +203,7 @@ function helpPage(){
     qa("The camera won't open","Allow the camera for this site in your browser settings. Or scan their code with your phone's own camera app. It opens the passport and stamps it the same way."),
     qa("My stamps disappeared","Stamps live in the browser you made the passport in. Open the same link in that browser. If you cleared it or got a new phone, use Restore a backup in My details."),
     qa("How do I win?","The first three people to reach "+GOAL+" show a TA. The TA asks what you have in common with three random people, so stamp only people you really met."),
+    qa("Can I keep it on my home screen?","Yes. In Safari tap Share, then Add to Home Screen. In Chrome tap the menu, then Add to Home screen. It opens the same passport with the same stamps."),
     qa("Who sees my details?","Only people who scan your code. Notes and stars stay private. Read About and privacy for the full list."),
     el("div",{class:"stack"},el("a",{class:"btn go",href:"mailto:"+HELP_MAIL+"?subject="+encodeURIComponent("StartMIT passport problem")+"&body="+body},ico("mail"),"Report a problem"),
       btn("About and privacy","plain",aboutPage)),
